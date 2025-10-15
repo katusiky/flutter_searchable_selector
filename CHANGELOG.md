@@ -1,0 +1,42 @@
+## 1.1.2
+
+* Added `autocorrect` and `enableSuggestions` optional parameters to SearchableAutocomplete and ReactiveSearchableAutocomplete
+  * Both are `bool?` (nullable) to delegate default behavior to Flutter framework
+  * Set explicitly to `false` for email, document numbers, or other fields where autocorrection is not desired
+  * Leave as `null` (default) to use Flutter's standard TextField behavior
+
+## 1.1.1
+
+* Fixed SearchableAutocomplete bugs:
+  * CircularProgressIndicator now shows immediately when typing starts (before debounce)
+  * Overlay now updates correctly with new search results when typing while overlay is open
+  * Fixed issue where search would only work once until overlay was manually closed
+
+## 1.1.0
+
+* Added SearchableAutocomplete widget
+  * TextField editable - permite escribir directamente
+  * Optimizado para búsqueda remota con listas largas
+  * Overlay se muestra solo cuando hay resultados
+  * Overlay se cierra automáticamente al borrar todo el contenido
+  * Muestra CircularProgressIndicator en suffixIcon durante búsqueda
+  * Callback onTextChanged para escuchar cambios de texto
+  * Debounce configurable para reducir llamadas a API
+  * Mismo posicionamiento inteligente que SearchableSelector
+* Added ReactiveSearchableAutocomplete for ReactiveForm integration
+* Improved documentation with autocomplete examples and remote search patterns
+
+## 1.0.0
+
+* Initial release
+* Local, remote, and hybrid search modes
+* Dropdown and modal implementations
+* ReactiveForm integration (supports reactive_forms 18.x)
+* Customizable appearance and behavior
+* Smart positioning with safe area support
+* Automatic initial search support
+* Type mapping for form values
+* Validation messages support
+* Always-visible scrollbar
+* Adaptive height based on content
+* Keyboard-aware positioning
