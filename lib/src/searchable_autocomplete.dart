@@ -29,6 +29,7 @@ class SearchableAutocomplete<T> extends StatefulWidget {
   final TextEditingController? controller;
   final bool? autocorrect;
   final bool? enableSuggestions;
+  final bool useRootOverlay;
 
   SearchableAutocomplete({
     Key? key,
@@ -42,6 +43,7 @@ class SearchableAutocomplete<T> extends StatefulWidget {
     this.controller,
     this.autocorrect,
     this.enableSuggestions,
+    this.useRootOverlay = true,
   }) : super(
           key: key ??
               ValueKey('searchable_autocomplete_${value?.hashCode ?? "empty"}'),
@@ -123,20 +125,26 @@ class _SearchableAutocompleteState<T> extends State<SearchableAutocomplete<T>> {
 
   void _onFocusChanged() {
     if (!_focusNode.hasFocus) {
-      _closeDropdown();
+      // Delay para verificar si realmente perdimos el foco
+      // o solo estamos interactuando con el overlay
+      Future.delayed(const Duration(milliseconds: 50), () {
+        if (!_focusNode.hasFocus && mounted) {
+          _closeDropdown();
 
-      // Restaurar texto al valor seleccionado o limpiar si no hay valor
-      // Esto previene estados inconsistentes donde el texto no corresponde al valor
-      if (widget.value != null) {
-        final displayText = widget.config.displayText(widget.value as T);
-        if (_textController.text != displayText) {
-          _textController.text = displayText;
+          // Restaurar texto al valor seleccionado o limpiar si no hay valor
+          // Esto previene estados inconsistentes donde el texto no corresponde al valor
+          if (widget.value != null) {
+            final displayText = widget.config.displayText(widget.value as T);
+            if (_textController.text != displayText) {
+              _textController.text = displayText;
+            }
+          } else {
+            if (_textController.text.isNotEmpty) {
+              _textController.clear();
+            }
+          }
         }
-      } else {
-        if (_textController.text.isNotEmpty) {
-          _textController.clear();
-        }
-      }
+      });
     }
   }
 
@@ -243,7 +251,8 @@ class _SearchableAutocompleteState<T> extends State<SearchableAutocomplete<T>> {
     if (!widget.enabled || _isOpen) return;
 
     _overlayEntry = _createOverlayEntry();
-    Overlay.of(context).insert(_overlayEntry!);
+    Overlay.of(context, rootOverlay: widget.useRootOverlay)
+        .insert(_overlayEntry!);
     setState(() => _isOpen = true);
   }
 
@@ -284,7 +293,12 @@ class _SearchableAutocompleteState<T> extends State<SearchableAutocomplete<T>> {
     );
   }
 
-  Widget _buildSuffixIcon() {
+  Widget? _buildSuffixIcon() {
+    // Si está deshabilitado, no mostrar suffixIcon
+    if (!widget.enabled) {
+      return null;
+    }
+
     Widget icon;
 
     // PRIORIDAD 1: Si está cargando, mostrar loading (incluso si hay valor seleccionado)
@@ -301,13 +315,11 @@ class _SearchableAutocompleteState<T> extends State<SearchableAutocomplete<T>> {
     // PRIORIDAD 2: Si hay valor seleccionado y NO está buscando, mostrar X para limpiar
     else if (widget.value != null && widget.config.showClearButton) {
       icon = GestureDetector(
-        onTap: widget.enabled
-            ? () {
-                widget.onChanged?.call(null);
-                _textController.clear();
-                _closeDropdown();
-              }
-            : null,
+        onTap: () {
+          widget.onChanged?.call(null);
+          _textController.clear();
+          _closeDropdown();
+        },
         child: Icon(Icons.close, size: 20),
       );
     }
@@ -316,7 +328,6 @@ class _SearchableAutocompleteState<T> extends State<SearchableAutocomplete<T>> {
       icon = Icon(Icons.search, size: 20);
     }
 
-    // Envolver el icon con KeyedSubtree para forzar reconstrucción en mobile
     return icon;
   }
 
@@ -343,15 +354,20 @@ class _SearchableAutocompleteState<T> extends State<SearchableAutocomplete<T>> {
 
   @override
   Widget build(BuildContext context) {
+    final textField = TextField(
+      controller: _textController,
+      focusNode: _focusNode,
+      enabled: widget.enabled,
+      decoration: _buildDecoration(),
+      autocorrect: widget.autocorrect ?? true,
+      enableSuggestions: widget.enableSuggestions ?? true,
+    );
+
     return CompositedTransformTarget(
       link: _layerLink,
-      child: TextField(
-        controller: _textController,
-        focusNode: _focusNode,
-        enabled: widget.enabled,
-        decoration: _buildDecoration(),
-        autocorrect: widget.autocorrect ?? true,
-        enableSuggestions: widget.enableSuggestions ?? true,
+      child: Opacity(
+        opacity: widget.enabled ? 1.0 : 0.5,
+        child: textField,
       ),
     );
   }

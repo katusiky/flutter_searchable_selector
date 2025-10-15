@@ -111,16 +111,20 @@ class _SearchableSelectorState<T> extends State<SearchableSelector<T>> {
   /// Construye el suffixIcon por defecto
   /// Si hay valor seleccionado → Muestra X
   /// Si no hay valor → Muestra flecha
-  Widget _buildDefaultSuffixIcon() {
+  /// Si está deshabilitado → No muestra nada (null)
+  Widget? _buildDefaultSuffixIcon() {
+    // Si está deshabilitado, no mostrar suffixIcon
+    if (!widget.enabled) {
+      return null;
+    }
+
     // Si hay valor seleccionado y se permite limpiar, mostrar X
     if (widget.value != null && widget.config.showClearButton) {
       return GestureDetector(
-        onTap: widget.enabled
-            ? () {
-                widget.onChanged?.call(null);
-                _closeDropdown();
-              }
-            : null,
+        onTap: () {
+          widget.onChanged?.call(null);
+          _closeDropdown();
+        },
         child: Icon(Icons.close, size: 20),
       );
     }
@@ -134,11 +138,13 @@ class _SearchableSelectorState<T> extends State<SearchableSelector<T>> {
 
   /// Construye el decoration fusionando el personalizado con el por defecto
   InputDecoration _buildDecoration() {
+    final defaultSuffixIcon = _buildDefaultSuffixIcon();
+
     // Si no hay decoration personalizada, usar la por defecto
     if (widget.decoration == null) {
       return InputDecoration(
         labelText: widget.config.label,
-        suffixIcon: _buildDefaultSuffixIcon(),
+        suffixIcon: defaultSuffixIcon,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       );
     }
@@ -148,25 +154,30 @@ class _SearchableSelectorState<T> extends State<SearchableSelector<T>> {
     return widget.decoration!.copyWith(
       // Solo agregar labelText si no está en la decoration y está en el config
       labelText: widget.decoration!.labelText ?? widget.config.label,
-      suffixIcon: widget.decoration!.suffixIcon ?? _buildDefaultSuffixIcon(),
+      suffixIcon: widget.decoration!.suffixIcon ?? defaultSuffixIcon,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final textField = TextField(
+      focusNode: _fieldFocusNode,
+      enabled: widget.enabled,
+      readOnly: true,
+      onTap: widget.enabled ? _toggleDropdown : null,
+      decoration: _buildDecoration(),
+      controller: TextEditingController(
+        text: widget.value != null
+            ? widget.config.displayText(widget.value as T)
+            : null,
+      ),
+    );
+
     return CompositedTransformTarget(
       link: _layerLink,
-      child: TextField(
-        focusNode: _fieldFocusNode,
-        enabled: widget.enabled,
-        readOnly: true,
-        onTap: widget.enabled ? _toggleDropdown : null,
-        decoration: _buildDecoration(),
-        controller: TextEditingController(
-          text: widget.value != null
-              ? widget.config.displayText(widget.value as T)
-              : null,
-        ),
+      child: Opacity(
+        opacity: widget.enabled ? 1.0 : 0.5,
+        child: textField,
       ),
     );
   }

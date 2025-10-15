@@ -1,3 +1,13 @@
+## 1.1.3
+
+* Fixed SearchableAutocomplete interaction issues:
+  * Added `useRootOverlay` parameter to control overlay placement (defaults to true)
+  * Improved focus handling with delay to prevent premature dropdown closure when interacting with overlay items
+  * Fixed suffixIcon not hiding when widget is disabled (now returns null instead of disabled icon)
+* Improved disabled state visual feedback:
+  * Added opacity effect (0.5) to both SearchableAutocomplete and SearchableSelector when disabled
+  * Better visual distinction between enabled and disabled states
+
 ## 1.1.2
 
 * Added `autocorrect` and `enableSuggestions` optional parameters to SearchableAutocomplete and ReactiveSearchableAutocomplete
