@@ -129,7 +129,9 @@ class _SearchableAutocompleteState<T> extends State<SearchableAutocomplete<T>> {
       // o solo estamos interactuando con el overlay
       Future.delayed(const Duration(milliseconds: 50), () {
         if (!_focusNode.hasFocus && mounted) {
-          _closeDropdown();
+          if (mounted) {
+            setState(() => _isOpen = false);
+          }
 
           // Restaurar texto al valor seleccionado o limpiar si no hay valor
           // Esto previene estados inconsistentes donde el texto no corresponde al valor

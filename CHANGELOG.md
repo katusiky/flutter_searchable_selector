@@ -1,3 +1,9 @@
+## 1.1.4
+
+* Improved SearchableAutocomplete stability:
+  * Fixed potential race condition when closing dropdown - replaced `_closeDropdown()` with safer setState approach
+  * Added additional mounted check before updating state to prevent errors during widget disposal
+
 ## 1.1.3
 
 * Fixed SearchableAutocomplete interaction issues:
