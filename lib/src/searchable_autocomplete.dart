@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:searchable_selector/src/constants.dart';
 
 import 'models.dart';
 
@@ -314,6 +315,7 @@ class _SearchableAutocompleteState<T> extends State<SearchableAutocomplete<T>> {
         ),
       );
     }
+
     // PRIORIDAD 2: Si hay valor seleccionado y NO está buscando, mostrar X para limpiar
     else if (widget.value != null && widget.config.showClearButton) {
       icon = GestureDetector(
@@ -342,7 +344,6 @@ class _SearchableAutocompleteState<T> extends State<SearchableAutocomplete<T>> {
         labelText: widget.config.label,
         hintText: widget.config.searchHint,
         suffixIcon: suffixIcon,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       );
     }
 
@@ -427,7 +428,7 @@ class _AutocompleteOverlayState<T> extends State<_AutocompleteOverlay<T>> {
     const dropdownPadding = 16.0;
 
     // Calcular altura necesaria según cantidad de items
-    const itemHeight = 48.0;
+    const itemHeight = 40.0;
     final visibleItems = widget.items.length.clamp(1, 6);
     final contentHeight = visibleItems * itemHeight;
 
@@ -487,14 +488,14 @@ class _AutocompleteOverlayState<T> extends State<_AutocompleteOverlay<T>> {
           offset: Offset(0, verticalOffset),
           child: Material(
             elevation: 8,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(spaceSM),
             child: Container(
               width: dropdownWidth,
               height: dropdownHeight,
+              padding: const EdgeInsets.all(spaceMD),
               decoration: BoxDecoration(
                 color: theme.scaffoldBackgroundColor,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: theme.dividerColor, width: 1),
+                borderRadius: BorderRadius.circular(spaceSM),
               ),
               child: MediaQuery.removePadding(
                 context: context,
@@ -514,6 +515,9 @@ class _AutocompleteOverlayState<T> extends State<_AutocompleteOverlay<T>> {
 
                       return ListTile(
                         dense: true,
+                        visualDensity: VisualDensity.compact,
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: spaceMD),
                         leading: widget.config.leadingBuilder?.call(item),
                         title: Text(
                           widget.config.displayText(item),

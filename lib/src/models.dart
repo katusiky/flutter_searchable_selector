@@ -68,6 +68,11 @@ class SearchableSelectorConfig<T> {
   /// Número máximo de líneas para el texto del título en los resultados
   final int maxLines;
 
+  /// Indica que los datos iniciales están siendo cargados
+  /// Si es true, muestra un indicador de carga en lugar de "Sin resultados"
+  /// cuando el selector se abre antes de que los datos estén disponibles
+  final bool isLoadingInitialData;
+
   const SearchableSelectorConfig({
     this.label,
     required this.displayText,
@@ -86,6 +91,7 @@ class SearchableSelectorConfig<T> {
     this.fetchOnOpen = false,
     this.initialSearchQuery = '',
     this.maxLines = 1,
+    this.isLoadingInitialData = false,
   });
 
   /// Valida que la configuración sea válida según el modo

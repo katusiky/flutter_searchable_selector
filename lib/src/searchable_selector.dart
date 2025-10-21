@@ -66,6 +66,9 @@ class _SearchableSelectorState<T> extends State<SearchableSelector<T>> {
   void _openDropdown() {
     if (!widget.enabled) return;
 
+    // No permitir abrir si está cargando datos iniciales
+    if (widget.config.isLoadingInitialData) return;
+
     _overlayEntry = _createOverlayEntry();
     Overlay.of(context).insert(_overlayEntry!);
     setState(() => _isOpen = true);
@@ -109,6 +112,7 @@ class _SearchableSelectorState<T> extends State<SearchableSelector<T>> {
   }
 
   /// Construye el suffixIcon por defecto
+  /// Si está cargando datos iniciales → Muestra loading spinner
   /// Si hay valor seleccionado → Muestra X
   /// Si no hay valor → Muestra flecha
   /// Si está deshabilitado → No muestra nada (null)
@@ -116,6 +120,18 @@ class _SearchableSelectorState<T> extends State<SearchableSelector<T>> {
     // Si está deshabilitado, no mostrar suffixIcon
     if (!widget.enabled) {
       return null;
+    }
+
+    // Si está cargando datos iniciales, mostrar loading spinner
+    if (widget.config.isLoadingInitialData) {
+      return Padding(
+        padding: EdgeInsets.all(12),
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
     }
 
     // Si hay valor seleccionado y se permite limpiar, mostrar X
@@ -145,7 +161,6 @@ class _SearchableSelectorState<T> extends State<SearchableSelector<T>> {
       return InputDecoration(
         labelText: widget.config.label,
         suffixIcon: defaultSuffixIcon,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       );
     }
 
@@ -364,9 +379,9 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
     const dropdownPadding = 16.0; // Padding de seguridad
 
     // Calcular altura necesaria según cantidad de items PRIMERO
-    const searchFieldHeight = 68.0; // Campo búsqueda + padding
-    const dividerHeight = 1.0;
-    const itemHeight = 48.0; // Altura aproximada de cada ListTile dense
+    const searchFieldHeight = 76.0; // Campo búsqueda + padding
+    const dividerHeight = 24.0;
+    const itemHeight = 40.0; // Altura aproximada de cada ListTile dense
     const emptyStateHeight = 150.0; // Para estados sin items
 
     double contentHeight;
@@ -439,43 +454,32 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
           offset: Offset(0, verticalOffset),
           child: Material(
             elevation: 8,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(spaceSM),
             child: Container(
               width: dropdownWidth,
               height: dropdownHeight,
+              padding: const EdgeInsets.all(spaceMD),
               decoration: BoxDecoration(
                 color: theme.scaffoldBackgroundColor,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: theme.dividerColor, width: 1),
+                borderRadius: BorderRadius.circular(spaceSM),
               ),
               child: Column(
                 children: [
                   // Campo de búsqueda
-                  Padding(
-                    padding: EdgeInsets.all(spaceSM),
-                    child: TextField(
-                      controller: _searchController,
-                      focusNode: _searchFocusNode,
-                      textInputAction: TextInputAction.search,
-                      autocorrect: widget.autocorrect ?? true,
-                      enableSuggestions: widget.enableSuggestions ?? true,
-                      decoration: InputDecoration(
-                        prefixIcon: Icon(Icons.search, size: 20),
-                        hintText: widget.config.searchHint,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: spaceSM,
-                          vertical: 12,
-                        ),
-                        isDense: true,
-                      ),
-                      onChanged: _performSearch,
+                  TextField(
+                    controller: _searchController,
+                    focusNode: _searchFocusNode,
+                    textInputAction: TextInputAction.search,
+                    autocorrect: widget.autocorrect ?? true,
+                    enableSuggestions: widget.enableSuggestions ?? true,
+                    decoration: InputDecoration(
+                      prefixIcon: Icon(Icons.search, size: 20),
+                      hintText: widget.config.searchHint,
                     ),
+                    onChanged: _performSearch,
                   ),
 
-                  Divider(height: 1),
+                  SizedBox(height: spaceLG),
 
                   // Resultados
                   Expanded(child: _buildResults()),
@@ -534,6 +538,9 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
 
                 return ListTile(
                   dense: true,
+                  visualDensity: VisualDensity.compact,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: spaceMD),
                   leading: widget.config.leadingBuilder?.call(item),
                   title: Text(
                     widget.config.displayText(item),

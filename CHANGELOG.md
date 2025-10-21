@@ -1,3 +1,11 @@
+## 1.1.5
+
+* Added loading state support for SearchableSelector:
+  * Added `isLoadingInitialData` parameter to `SearchableSelectorConfig`
+  * Shows `CircularProgressIndicator` in suffixIcon when loading initial data
+  * Prevents opening dropdown while `isLoadingInitialData` is true
+  * Fixes issue where opening selector before data loads shows "No results" permanently
+
 ## 1.1.4
 
 * Improved SearchableAutocomplete stability:
