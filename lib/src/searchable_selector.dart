@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'constants.dart';
 import 'models.dart';
@@ -93,7 +94,7 @@ class _SearchableSelectorState<T> extends State<SearchableSelector<T>> {
     final offset = renderBox.localToGlobal(Offset.zero);
 
     return OverlayEntry(
-      builder: (context) => _DropdownOverlay<T>(
+      builder: (overlayContext) => _DropdownOverlay<T>(
         layerLink: _layerLink,
         fieldOffset: offset,
         fieldSize: size,
@@ -107,6 +108,7 @@ class _SearchableSelectorState<T> extends State<SearchableSelector<T>> {
         onClose: _closeDropdown,
         autocorrect: widget.autocorrect,
         enableSuggestions: widget.enableSuggestions,
+        parentContext: context,
       ),
     );
   }
@@ -210,6 +212,7 @@ class _DropdownOverlay<T> extends StatefulWidget {
   final VoidCallback onClose;
   final bool? autocorrect;
   final bool? enableSuggestions;
+  final BuildContext parentContext;
 
   const _DropdownOverlay({
     required this.layerLink,
@@ -219,6 +222,7 @@ class _DropdownOverlay<T> extends StatefulWidget {
     required this.mode,
     required this.onSelected,
     required this.onClose,
+    required this.parentContext,
     this.initialValue,
     this.autocorrect,
     this.enableSuggestions,
@@ -228,7 +232,8 @@ class _DropdownOverlay<T> extends StatefulWidget {
   State<_DropdownOverlay<T>> createState() => _DropdownOverlayState<T>();
 }
 
-class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
+class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>>
+    with WidgetsBindingObserver {
   late TextEditingController _searchController;
   late FocusNode _searchFocusNode;
   late ScrollController _scrollController;
@@ -238,6 +243,12 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
   String? _errorMessage;
   Timer? _debounce;
 
+  /// Padding to ensure space between input and keyboard (like TextField)
+  static const EdgeInsets _scrollPadding = EdgeInsets.all(spaceSM);
+
+  /// Track last keyboard height to detect changes
+  double _lastBottomViewInset = 0;
+
   @override
   void initState() {
     super.initState();
@@ -245,19 +256,72 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
     _searchFocusNode = FocusNode();
     _scrollController = ScrollController();
 
-    // Inicializar items locales
+    // Observer to detect keyboard appearance (called every frame during animation)
+    WidgetsBinding.instance.addObserver(this);
+
+    // Initialize local items
     if (widget.mode == SearchMode.local || widget.mode == SearchMode.hybrid) {
       _filteredItems = widget.config.localItems ?? [];
       _state = _filteredItems.isEmpty ? SearchState.empty : SearchState.success;
     }
 
-    // Auto-focus después de construir
+    // Auto-focus after build
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _searchFocusNode.requestFocus();
 
-      // Ejecutar búsqueda inicial si está configurado
       if (widget.config.fetchOnOpen) {
         _performInitialSearch();
+      }
+    });
+  }
+
+  /// Called EVERY FRAME during keyboard animation (like EditableText)
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+
+    final view = View.of(context);
+    final currentBottomInset = view.viewInsets.bottom;
+
+    // If keyboard is appearing (bottom inset increasing), scroll into view
+    if (currentBottomInset != _lastBottomViewInset) {
+      if (_lastBottomViewInset < currentBottomInset) {
+        // Keyboard is appearing - schedule scroll (no animation since called every frame)
+        _scheduleShowOnScreen(withAnimation: false);
+      }
+      _lastBottomViewInset = currentBottomInset;
+    }
+  }
+
+  /// Schedule showOnScreen for next frame (like EditableText._scheduleShowCaretOnScreen)
+  bool _showOnScreenScheduled = false;
+
+  void _scheduleShowOnScreen({required bool withAnimation}) {
+    if (_showOnScreenScheduled) return;
+    _showOnScreenScheduled = true;
+
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _showOnScreenScheduled = false;
+      if (!mounted || !widget.parentContext.mounted) return;
+
+      final renderObject =
+          widget.parentContext.findRenderObject() as RenderBox?;
+      if (renderObject == null) return;
+
+      // Get the rect of the parent widget and inflate it by scrollPadding
+      // This ensures space between the input and the keyboard
+      final Rect rect = Offset.zero & renderObject.size;
+      final Rect paddedRect = _scrollPadding.inflateRect(rect);
+
+      if (withAnimation) {
+        renderObject.showOnScreen(
+          rect: paddedRect,
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.fastOutSlowIn,
+        );
+      } else {
+        // No animation since this is called every frame during keyboard animation
+        renderObject.showOnScreen(rect: paddedRect);
       }
     });
   }
@@ -277,6 +341,7 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();
