@@ -286,8 +286,7 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>>
     // If keyboard is appearing (bottom inset increasing), scroll into view
     if (currentBottomInset != _lastBottomViewInset) {
       if (_lastBottomViewInset < currentBottomInset) {
-        // Keyboard is appearing - schedule scroll (no animation since called every frame)
-        _scheduleShowOnScreen(withAnimation: false);
+        _scheduleShowOnScreen();
       }
       _lastBottomViewInset = currentBottomInset;
     }
@@ -296,7 +295,7 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>>
   /// Schedule showOnScreen for next frame (like EditableText._scheduleShowCaretOnScreen)
   bool _showOnScreenScheduled = false;
 
-  void _scheduleShowOnScreen({required bool withAnimation}) {
+  void _scheduleShowOnScreen() {
     if (_showOnScreenScheduled) return;
     _showOnScreenScheduled = true;
 
@@ -313,16 +312,7 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>>
       final Rect rect = Offset.zero & renderObject.size;
       final Rect paddedRect = _scrollPadding.inflateRect(rect);
 
-      if (withAnimation) {
-        renderObject.showOnScreen(
-          rect: paddedRect,
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.fastOutSlowIn,
-        );
-      } else {
-        // No animation since this is called every frame during keyboard animation
-        renderObject.showOnScreen(rect: paddedRect);
-      }
+      renderObject.showOnScreen(rect: paddedRect);
     });
   }
 

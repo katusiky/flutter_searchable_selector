@@ -1,3 +1,11 @@
+## 1.1.6
+
+* Added automatic scroll behavior when keyboard appears:
+  * Implements Flutter's native TextField pattern using `WidgetsBindingObserver.didChangeMetrics()`
+  * Smoothly scrolls the parent `ScrollView` to keep the selector visible above the keyboard
+  * Adds 20px padding between the input and keyboard (matching Flutter's `scrollPadding`)
+  * Works seamlessly with forms at the bottom of scrollable views
+
 ## 1.1.5
 
 * Added loading state support for SearchableSelector:
