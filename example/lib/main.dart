@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:searchable_selector/searchable_selector.dart';
 import 'package:reactive_forms/reactive_forms.dart';
+import 'package:searchable_selector/searchable_selector.dart';
 
 void main() {
   runApp(const MyApp());
@@ -56,7 +56,8 @@ class _ExamplePageState extends State<ExamplePage> {
 
   final form = FormGroup({
     'country': FormControl<String>(validators: [Validators.required]),
-    'autocompleteCountry': FormControl<String>(validators: [Validators.required]),
+    'autocompleteCountry':
+        FormControl<String>(validators: [Validators.required]),
   });
 
   @override
@@ -133,7 +134,8 @@ class _ExamplePageState extends State<ExamplePage> {
                   children: [
                     Text(
                       'Selected: ${autocompleteCountry!.name}',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -160,7 +162,8 @@ class _ExamplePageState extends State<ExamplePage> {
                   formControlName: 'country',
                   config: SearchableSelectorConfig(
                     label: 'Country',
-                    displayText: (country) => '${country.name} (${country.code})',
+                    displayText: (country) =>
+                        '${country.name} (${country.code})',
                     searchHint: 'Search country...',
                     localItems: countries,
                   ),
@@ -178,7 +181,8 @@ class _ExamplePageState extends State<ExamplePage> {
                   formControlName: 'autocompleteCountry',
                   config: SearchableSelectorConfig(
                     label: 'Country (Reactive Autocomplete)',
-                    displayText: (country) => '${country.name} (${country.code})',
+                    displayText: (country) =>
+                        '${country.name} (${country.code})',
                     searchHint: 'Type to search...',
                     localItems: countries,
                     minSearchLength: 2,
@@ -192,7 +196,7 @@ class _ExamplePageState extends State<ExamplePage> {
                         orElse: () => null,
                       ),
                   onTextChanged: (text) {
-                    print('User is typing: $text');
+                    debugPrint('User is typing: $text');
                   },
                 ),
                 const SizedBox(height: 16),
@@ -201,8 +205,7 @@ class _ExamplePageState extends State<ExamplePage> {
                     if (form.valid) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(
-                              'Form submitted:\n'
+                          content: Text('Form submitted:\n'
                               'Selector: ${form.control('country').value}\n'
                               'Autocomplete: ${form.control('autocompleteCountry').value}'),
                         ),
